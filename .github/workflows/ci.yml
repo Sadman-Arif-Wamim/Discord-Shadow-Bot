@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Restore
+        run: dotnet restore ShadowBot.slnx
+
+      - name: Build
+        run: dotnet build ShadowBot.slnx --configuration Release --no-restore
+
+      - name: Unit tests
+        # Live API smoke tests carry Category=Integration and are skipped here so a
+        # flaky third-party API can't turn CI red. Run them locally with
+        # dotnet test --filter "Category=Integration".
+        run: >
+          dotnet test --solution ShadowBot.slnx --configuration Release --no-build
+          --filter "Category!=Integration"
+
+      - name: Check for vulnerable packages
+        run: |
+          dotnet list ShadowBot.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q -E "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable NuGet packages found"
+            exit 1
+          fi
