@@ -12,6 +12,8 @@ public sealed partial class ZipClient(HttpClient http) : JsonApiClient(http)
 {
     public static Uri BaseAddress { get; } = new("https://api.zippopotam.us/");
 
+    public override string ApiName => "Zippopotam.us";
+
     /// <summary>Looks up a postal code. Returns null when the input is invalid or the code is unknown.</summary>
     public async Task<ZipLookup?> LookupAsync(string countryCode, string postCode, CancellationToken cancellationToken = default)
     {
@@ -23,7 +25,7 @@ public sealed partial class ZipClient(HttpClient http) : JsonApiClient(http)
         }
 
         var uri = $"{countryCode.ToLowerInvariant()}/{Uri.EscapeDataString(postCode)}";
-        var dto = await GetJsonAsync<ZipDto>(uri, cancellationToken);
+        var dto = await GetJsonAsync<ZipDto>(uri, cancellationToken, allowNotFound: true);
         if (dto?.Places is not { Count: > 0 } places)
         {
             return null;

@@ -1,6 +1,7 @@
 using Discord.Interactions;
 using ShadowBot.Clients;
 using ShadowBot.Formatting;
+using ShadowBot.Infrastructure;
 
 namespace ShadowBot.Modules;
 
@@ -9,6 +10,7 @@ public sealed class LookupModule(
     LookupReplies replies) : InteractionModuleBase<SocketInteractionContext>
 {
     [SlashCommand("zip", "Look up a postal code")]
+    [UserCooldown]
     public async Task ZipAsync(
         [Summary("country", "Two-letter country code, like US, GB or DE"), MinLength(2), MaxLength(2)] string country,
         [Summary("code", "The postal or ZIP code"), MinLength(1), MaxLength(10)] string code)

@@ -3,6 +3,7 @@ using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using ShadowBot.Clients;
 using ShadowBot.Configuration;
 using ShadowBot.Formatting;
@@ -21,6 +22,12 @@ public static class ServiceCollectionExtensions
         services.AddOptions<DiscordOptions>()
             .Bind(configuration.GetSection(DiscordOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.Token), MissingTokenMessage)
+            .ValidateOnStart();
+        services.AddOptions<BotOptions>()
+            .Bind(configuration.GetSection(BotOptions.SectionName))
+            .Validate(o => o.CooldownSeconds is >= 0 and <= 3600, "Bot:CooldownSeconds must be between 0 and 3600.")
+            .Validate(o => Uri.TryCreate(o.RepositoryUrl, UriKind.Absolute, out var uri) && uri.Scheme is "https" or "http",
+                "Bot:RepositoryUrl must be an absolute http(s) URL.")
             .ValidateOnStart();
 
         services.AddSingleton(TimeProvider.System);
@@ -41,18 +48,44 @@ public static class ServiceCollectionExtensions
                 UseCompiledLambda = true,
             }));
 
-        services.AddHttpClient<JokeClient>(c => c.BaseAddress = JokeClient.BaseAddress);
-        services.AddHttpClient<BoredClient>(c => c.BaseAddress = BoredClient.BaseAddress);
-        services.AddHttpClient<ZipClient>(c => c.BaseAddress = ZipClient.BaseAddress);
+        services.AddApiClient<JokeClient>(JokeClient.BaseAddress);
+        services.AddApiClient<BoredClient>(BoredClient.BaseAddress);
+        services.AddApiClient<ZipClient>(ZipClient.BaseAddress);
 
         services.AddSingleton<EmbedFactory>();
         services.AddSingleton<GeneralReplies>();
         services.AddSingleton<FunReplies>();
         services.AddSingleton<LookupReplies>();
         services.AddSingleton<GreetingService>();
+        services.AddSingleton<CooldownTracker>();
 
         services.AddSingleton<InteractionHandler>();
         services.AddHostedService<DiscordBotService>();
         return services;
+    }
+
+    /// <summary>
+    /// Registers a typed client for one external API with a timeout and retry policy:
+    /// up to 2 retries on transient errors, 5s per attempt and 12s overall.
+    /// </summary>
+    public static IHttpClientBuilder AddApiClient<TClient>(this IServiceCollection services, Uri baseAddress)
+        where TClient : class
+    {
+        var builder = services.AddHttpClient<TClient>(client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd($"ShadowBot/{AppVersion.Current}");
+        });
+
+        builder.AddStandardResilienceHandler(options =>
+        {
+            options.Retry.MaxRetryAttempts = 2;
+            options.Retry.Delay = TimeSpan.FromMilliseconds(500);
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(12);
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+        });
+
+        return builder;
     }
 }

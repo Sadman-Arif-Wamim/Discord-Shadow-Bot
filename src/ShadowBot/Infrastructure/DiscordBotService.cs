@@ -28,6 +28,7 @@ public sealed class DiscordBotService(
         interactions.Log += LogAsync;
         client.Ready += OnReadyAsync;
         client.InteractionCreated += handler.HandleInteractionAsync;
+        interactions.InteractionExecuted += handler.OnInteractionExecutedAsync;
 
         await interactions.AddModulesAsync(typeof(DiscordBotService).Assembly, services);
         await client.LoginAsync(TokenType.Bot, options.Value.Token);

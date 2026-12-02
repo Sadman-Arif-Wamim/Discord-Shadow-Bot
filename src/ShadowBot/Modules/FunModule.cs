@@ -1,6 +1,7 @@
 using Discord.Interactions;
 using ShadowBot.Clients;
 using ShadowBot.Formatting;
+using ShadowBot.Infrastructure;
 
 namespace ShadowBot.Modules;
 
@@ -10,6 +11,7 @@ public sealed class FunModule(
     FunReplies replies) : InteractionModuleBase<SocketInteractionContext>
 {
     [SlashCommand("joke", "Tell a random (safe-for-work) joke")]
+    [UserCooldown]
     public async Task JokeAsync()
     {
         await DeferAsync();
@@ -18,6 +20,7 @@ public sealed class FunModule(
     }
 
     [SlashCommand("bored", "Suggest something to do")]
+    [UserCooldown]
     public async Task BoredAsync()
     {
         await DeferAsync();

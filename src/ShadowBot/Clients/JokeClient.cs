@@ -8,14 +8,21 @@ public sealed class JokeClient(HttpClient http) : JsonApiClient(http)
 {
     public static Uri BaseAddress { get; } = new("https://v2.jokeapi.dev/");
 
+    public override string ApiName => "JokeAPI";
+
     public async Task<Joke> GetRandomJokeAsync(CancellationToken cancellationToken = default)
     {
-        var dto = await GetJsonAsync<JokeDto>("joke/Any?safe-mode", cancellationToken)
-            ?? throw new InvalidOperationException("JokeAPI returned no joke.");
+        var dto = await GetJsonAsync<JokeDto>("joke/Any?safe-mode", cancellationToken);
+        if (dto is null || dto.Error)
+        {
+            throw InvalidResponse("API reported an error");
+        }
 
-        return dto.Type == "twopart"
+        var joke = dto.Type == "twopart"
             ? new Joke(dto.Category ?? "Misc", dto.Setup ?? "", dto.Delivery)
             : new Joke(dto.Category ?? "Misc", dto.Joke ?? "", null);
+
+        return string.IsNullOrWhiteSpace(joke.Text) ? throw InvalidResponse("joke had no text") : joke;
     }
 
     private sealed record JokeDto(bool Error, string? Category, string? Type, string? Joke, string? Setup, string? Delivery);
