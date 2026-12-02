@@ -38,16 +38,26 @@ A small, modern Discord bot that is easy to read and works. v1 is about showing 
 
 ## Phases (one branch, one commit or PR per phase)
 
-1. **Migrate.** SDK-style .NET 10 project, Generic Host, config and token loading, logging. Bot connects and logs "ready". Builds with `dotnet build`.
+1. **Migrate.** SDK-style .NET 10 project, Generic Host, config and token loading, logging. Token loads from env var or user-secrets, and startup fails with a clear message when it is missing. Builds with `dotnet build`.
 2. **Slash commands.** Add `InteractionService`, register commands, port the six working commands. Remove the prefix handler.
 3. **HTTP and errors.** Typed HttpClients, async cleanup, central error handling with friendly replies.
 4. **Fix broken commands.** Weather, trivia (with buttons) and inspire, per the table above.
 5. **Tests and CI.** xUnit project. Test API-client parsing against canned JSON (mocked `HttpMessageHandler`) and any formatting logic. GitHub Actions workflow runs restore, build and test on push and PR.
 6. **Docs and cleanup.** README, `.editorconfig`, `.gitignore` check, optional Dockerfile.
 
+## Verification
+
+There is no Discord token on the dev machine and v1 is not run against a live Discord server. A change counts as verified when all three of these pass:
+
+1. **Build:** `dotnet build` with 0 warnings.
+2. **Unit tests:** every API client tested against canned JSON with a mocked `HttpMessageHandler` (success, error status, timeout, empty and malformed responses), plus the embed, button and message builders. Command modules stay thin so all logic is testable without Discord.
+3. **Live API smoke tests:** one integration test per external API that calls the real endpoint and parses the response. They carry the `Category=Integration` trait so CI can skip them if the network is flaky.
+
+`dotnet list package --vulnerable` must also be clean. Behaviour that only exists inside Discord (command registration, button clicks, ephemeral replies) is covered by unit tests of the builders but is not exercised end to end.
+
 ## README must include
 
-- One-line description and a screenshot or GIF of a few commands
+- One-line description (no screenshots)
 - Command table
 - Setup: create the app in the Discord Developer Portal, invite with the `bot` and `applications.commands` scopes, set the token env var, `dotnet run`
 - How to run tests
@@ -61,7 +71,7 @@ Database, music, moderation, web dashboard, multi-language support, sharding.
 
 - [ ] `dotnet build` and `dotnet test` pass on a clean clone
 - [ ] CI is green on main
-- [ ] Every command in the table works in a real test server
+- [ ] Every command's logic is covered by unit tests, and every external API passes a live smoke test
 - [ ] No vulnerable packages and no unused dependencies
-- [ ] README complete, with a screenshot
+- [ ] README complete
 - [ ] Repo description and topics set on GitHub
