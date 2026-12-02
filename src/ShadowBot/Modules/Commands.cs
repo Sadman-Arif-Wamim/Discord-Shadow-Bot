@@ -1,5 +1,7 @@
-﻿using Discord.Commands;
-using MySql.Data.MySqlClient.Memcached;
+// Legacy prefix-command module; rewritten as slash commands in Phase 2.
+#nullable disable
+#pragma warning disable CS8981
+using Discord.Commands;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -9,10 +11,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.Helpers;
-using System.Web.Script.Serialization;
 
-namespace Shadow_Bot.Modules
+namespace ShadowBot.Modules
 {
     public class Commands : ModuleBase<SocketCommandContext>
     {
