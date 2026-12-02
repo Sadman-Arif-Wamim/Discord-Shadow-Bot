@@ -51,3 +51,13 @@ jobs:
             echo "::error::Vulnerable NuGet packages found"
             exit 1
           fi
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build Docker image (no push)
+        run: docker build --tag shadow-bot:ci .
