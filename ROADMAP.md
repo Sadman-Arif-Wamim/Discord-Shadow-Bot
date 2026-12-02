@@ -69,9 +69,9 @@ Database, music, moderation, web dashboard, multi-language support, sharding.
 
 ## Done when
 
-- [ ] `dotnet build` and `dotnet test` pass on a clean clone
+- [x] `dotnet build` and `dotnet test` pass on a clean clone
 - [ ] CI is green on main
-- [ ] Every command's logic is covered by unit tests, and every external API passes a live smoke test
-- [ ] No vulnerable packages and no unused dependencies
-- [ ] README complete
+- [x] Every command's logic is covered by unit tests, and every external API passes a live smoke test
+- [x] No vulnerable packages and no unused dependencies
+- [x] README complete
 - [ ] Repo description and topics set on GitHub
