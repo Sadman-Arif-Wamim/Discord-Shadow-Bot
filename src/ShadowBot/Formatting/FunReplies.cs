@@ -28,6 +28,9 @@ public sealed class FunReplies(EmbedFactory embeds)
         return builder.Build();
     }
 
+    public Embed Quote(Quote quote) =>
+        embeds.Create("✨ Inspiration", $"> {quote.Text}\n\n— **{quote.Author}**").Build();
+
     /// <summary>Turns the API's 0–1 price score into a short label.</summary>
     public static string DescribePrice(double price) => price switch
     {

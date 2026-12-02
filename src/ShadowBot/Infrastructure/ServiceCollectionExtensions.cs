@@ -51,13 +51,19 @@ public static class ServiceCollectionExtensions
         services.AddApiClient<JokeClient>(JokeClient.BaseAddress);
         services.AddApiClient<BoredClient>(BoredClient.BaseAddress);
         services.AddApiClient<ZipClient>(ZipClient.BaseAddress);
+        services.AddApiClient<WeatherClient>(WeatherClient.BaseAddress);
+        services.AddApiClient<TriviaClient>(TriviaClient.BaseAddress);
+        services.AddApiClient<QuoteClient>(QuoteClient.BaseAddress);
 
         services.AddSingleton<EmbedFactory>();
         services.AddSingleton<GeneralReplies>();
         services.AddSingleton<FunReplies>();
         services.AddSingleton<LookupReplies>();
+        services.AddSingleton<TriviaReplies>();
         services.AddSingleton<GreetingService>();
         services.AddSingleton<CooldownTracker>();
+        services.AddSingleton<TriviaGame>();
+        services.AddSingleton<BotInfo>();
 
         services.AddSingleton<InteractionHandler>();
         services.AddHostedService<DiscordBotService>();

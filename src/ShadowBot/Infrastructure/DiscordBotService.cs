@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ShadowBot.Configuration;
+using ShadowBot.Services;
 
 namespace ShadowBot.Infrastructure;
 
@@ -16,6 +17,7 @@ public sealed class DiscordBotService(
     IServiceProvider services,
     IHostEnvironment environment,
     IOptions<DiscordOptions> options,
+    BotInfo botInfo,
     ILoggerFactory loggerFactory) : IHostedService
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger<DiscordBotService>();
@@ -24,6 +26,7 @@ public sealed class DiscordBotService(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        _logger.LogInformation("Starting Shadow Bot {Version} ({Environment})", botInfo.Version, environment.EnvironmentName);
         client.Log += LogAsync;
         interactions.Log += LogAsync;
         client.Ready += OnReadyAsync;
