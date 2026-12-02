@@ -1,0 +1,27 @@
+using Discord.Interactions;
+using ShadowBot.Clients;
+using ShadowBot.Formatting;
+
+namespace ShadowBot.Modules;
+
+public sealed class FunModule(
+    JokeClient jokes,
+    BoredClient bored,
+    FunReplies replies) : InteractionModuleBase<SocketInteractionContext>
+{
+    [SlashCommand("joke", "Tell a random (safe-for-work) joke")]
+    public async Task JokeAsync()
+    {
+        await DeferAsync();
+        var joke = await jokes.GetRandomJokeAsync();
+        await FollowupAsync(embed: replies.Joke(joke));
+    }
+
+    [SlashCommand("bored", "Suggest something to do")]
+    public async Task BoredAsync()
+    {
+        await DeferAsync();
+        var activity = await bored.GetRandomActivityAsync();
+        await FollowupAsync(embed: replies.Activity(activity));
+    }
+}

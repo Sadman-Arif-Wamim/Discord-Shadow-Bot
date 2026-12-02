@@ -1,6 +1,5 @@
-using System.Reflection;
 using Discord;
-using Discord.Commands;
+using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,63 +8,80 @@ using ShadowBot.Configuration;
 
 namespace ShadowBot.Infrastructure;
 
+/// <summary>Owns the Discord connection: login, command registration and log forwarding.</summary>
 public sealed class DiscordBotService(
     DiscordSocketClient client,
-    CommandService commands,
+    InteractionService interactions,
+    InteractionHandler handler,
     IServiceProvider services,
+    IHostEnvironment environment,
     IOptions<DiscordOptions> options,
-    ILogger<DiscordBotService> logger) : IHostedService
+    ILoggerFactory loggerFactory) : IHostedService
 {
+    private readonly ILogger _logger = loggerFactory.CreateLogger<DiscordBotService>();
+    private readonly ILogger _discordLogger = loggerFactory.CreateLogger("Discord");
+    private int _commandsRegistered;
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         client.Log += LogAsync;
-        commands.Log += LogAsync;
+        interactions.Log += LogAsync;
         client.Ready += OnReadyAsync;
-        client.MessageReceived += HandleCommandAsync;
+        client.InteractionCreated += handler.HandleInteractionAsync;
 
-        await commands.AddModulesAsync(Assembly.GetEntryAssembly(), services);
+        await interactions.AddModulesAsync(typeof(DiscordBotService).Assembly, services);
         await client.LoginAsync(TokenType.Bot, options.Value.Token);
         await client.StartAsync();
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        client.InteractionCreated -= handler.HandleInteractionAsync;
         await client.StopAsync();
         await client.LogoutAsync();
     }
 
-    private Task OnReadyAsync()
+    private async Task OnReadyAsync()
     {
-        logger.LogInformation("Bot ready as {User} in {GuildCount} guild(s)", client.CurrentUser, client.Guilds.Count);
-        return Task.CompletedTask;
+        // Ready fires again after every reconnect; register commands only once.
+        if (Interlocked.Exchange(ref _commandsRegistered, 1) == 0)
+        {
+            await RegisterCommandsAsync();
+        }
+
+        _logger.LogInformation("Bot ready as {User} in {GuildCount} guild(s)", client.CurrentUser, client.Guilds.Count);
     }
 
-    // Legacy s! prefix handler, kept until Phase 2 replaces it with slash commands.
-    private async Task HandleCommandAsync(SocketMessage arg)
+    private async Task RegisterCommandsAsync()
     {
-        if (arg is not SocketUserMessage message || message.Author.IsBot) return;
-
-        int argPos = 0;
-        if (!message.HasStringPrefix("s!", ref argPos)) return;
-
-        var context = new SocketCommandContext(client, message);
-        var result = await commands.ExecuteAsync(context, argPos, services);
-        if (!result.IsSuccess)
-            logger.LogWarning("Command failed: {Error}", result.ErrorReason);
+        var scope = CommandScope.Choose(environment.IsDevelopment(), options.Value.DevGuildId);
+        try
+        {
+            if (scope.GuildId is ulong guildId)
+            {
+                await interactions.RegisterCommandsToGuildAsync(guildId, deleteMissing: true);
+                _logger.LogInformation("Registered {Count} slash commands to guild {GuildId}", interactions.SlashCommands.Count, guildId);
+            }
+            else
+            {
+                await interactions.RegisterCommandsGloballyAsync(deleteMissing: true);
+                _logger.LogInformation("Registered {Count} slash commands globally (may take up to an hour to appear)", interactions.SlashCommands.Count);
+                if (environment.IsDevelopment())
+                {
+                    _logger.LogInformation("Tip: set Discord:DevGuildId to register commands to one server instantly while developing");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to register slash commands");
+        }
     }
 
     private Task LogAsync(LogMessage message)
     {
-        var level = message.Severity switch
-        {
-            LogSeverity.Critical => LogLevel.Critical,
-            LogSeverity.Error => LogLevel.Error,
-            LogSeverity.Warning => LogLevel.Warning,
-            LogSeverity.Info => LogLevel.Information,
-            LogSeverity.Verbose => LogLevel.Debug,
-            _ => LogLevel.Trace,
-        };
-        logger.Log(level, message.Exception, "[{Source}] {Message}", message.Source, message.Message);
+        _discordLogger.Log(DiscordLogging.ToLogLevel(message.Severity), message.Exception,
+            "[{Source}] {Message}", message.Source, message.Message);
         return Task.CompletedTask;
     }
 }
