@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Shadow Bot: local settings and secrets never get committed
+appsettings.Development.json
+appsettings.Local.json
+.env
+*.env

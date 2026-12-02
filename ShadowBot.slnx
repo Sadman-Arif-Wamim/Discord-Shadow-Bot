@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShadowBot/ShadowBot.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShadowBot.Tests/ShadowBot.Tests.csproj" />
+  </Folder>
+</Solution>
