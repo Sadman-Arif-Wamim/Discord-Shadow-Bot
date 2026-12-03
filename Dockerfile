@@ -17,7 +17,7 @@ RUN dotnet publish src/ShadowBot/ShadowBot.csproj \
     -p:UseAppHost=false
 
 # ---- runtime ----
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/runtime:11.0 AS final
 WORKDIR /app
 ENV DOTNET_ENVIRONMENT=Production
 COPY --from=build /app .
